@@ -1,0 +1,111 @@
+# Changelog
+
+Historial de cambios de `nixos-first-install`.
+
+- **Orden:** lo más nuevo arriba de todo; hacia abajo, lo más viejo (también dentro de cada día).
+- **Fechas:** `AAAA-MM-DD`, hora de Argentina (UTC−03:00), tomadas de `git log --date=iso`.
+- **Formato:** `hash` — **Área:** descripción de lo que cambió **en el código**. Áreas: **Scripts** (los `install-*.sh`), **README**, **Docs** (`AGENTS.md`, `CHANGELOG.md`, `CLAUDE.md`).
+- ⚠️ marca los commits cuyo mensaje no coincide con el diff: confiá en la descripción de acá, no en el mensaje.
+- "4 scripts" = `install-mbr.sh`, `install-gpt.sh`, `install-mbr-for-pc.sh` e `install-gpt-for-pc.sh`.
+- No hay versiones ni tags: `main` es lo que se descarga con `curl`.
+
+Reglas de mantenimiento: ver [`AGENTS.md` §13](AGENTS.md#13-mantenimiento-de-changelogmd).
+
+---
+
+## 2026-11-07
+
+- **(sin commitear)** — **Docs:** se agregan `AGENTS.md` (contexto completo del proyecto para agentes y personas: flujo, mecánicas no obvias, convenciones, problemas conocidos P1–P10 y riesgos R1–R4, decisiones de diseño, checklist y la regla de que ninguna prueba de los scripts se ejecuta en el sistema principal: en el host solo se lee el texto, los chequeos estáticos van en el sandbox de Nix o en un contenedor sin red y la instalación en una VM descartable), este `CHANGELOG.md` (reconstruido a partir de los 70 commits) y `CLAUDE.md` (alias que importa `AGENTS.md` con `@AGENTS.md`).
+- `94ddc32` — **Scripts (4):** vuelve a agregar `clear` (con el comentario *"Clean the terminal before proceeding with user setup"*) justo después de `nixos-generate-config --root /mnt`, antes de los prompts de usuarios. Junto con `29e1cfe`, desde acá hay **dos** `clear`: uno al principio del script y otro antes de los prompts.
+- `29e1cfe` — **Scripts (4):** ⚠️ el mensaje dice *"Remove duplicate terminal clear"*, pero no había duplicado: **mueve** el `clear` (y su comentario) de después de `nixos-generate-config` al principio del script, antes de `sudo -i` (corre como usuario `nixos`).
+
+## 2026-11-06
+
+- `51ece0a` — **README:** títulos con *"(Opción 1)"*/*"(Opción 2)"*; "Próximos pasos" numerados **1.**–**4.**; "correr uno de estos comandos" → "optar por uno de estos comandos". En la sección de PCs las dos opciones quedaron como *"(Opción 1)"* (ver P10 en `AGENTS.md`).
+- `e3a1864` — **Scripts (4):** `update` agrega un `echo ""` después de *"Actualizando con repo: …"*.
+- `5d1b7b8` — **Scripts (4):** `createKeys` ya no muestra *"Creating GitHub deploy key..."*; se desindenta la línea de `ssh-keygen`.
+- `44bca83` — **Scripts (4):** `echo ""` después del prompt de la contraseña de root.
+- `a4d47bf` — **Scripts (4):** revierte `ee1d26a` en `install-mbr.sh` (la salida de `parted`/`mkfs`/`mount`/`nixos-generate-config` vuelve a verse) y agrega `clear` después de `nixos-generate-config --root /mnt` en los 4 scripts.
+- `ee1d26a` — **Scripts (solo `install-mbr.sh`):** redirige a `/dev/null` la salida de `parted`, `mkfs.ext4`, `mkswap`, `mount`, `swapon` y `nixos-generate-config`. Revertido 3 minutos después en `a4d47bf`.
+- `4642933` — **Scripts (4):** en `createKeys`, `ssh-keygen` y el `tee` de `/root/.github_repo_url` pasan a `> /dev/null` (efecto colateral: si la clave ya existe, la pregunta de sobrescribir no se ve; R2).
+- `f6cfae9` — **Scripts (4):** se eliminan los alias `logs` (`cd /var/log`) y `disco` (`df -h`); queda solo `connect-repo = "createKeys"` con comentario. `PermitRootLogin` vuelve de `"yes"` a `"no"`. Reindentación del bloque `environment`.
+- `2e186d8` — **Scripts (4):** se quitan `fail2ban` y `btop` de `environment.systemPackages` (queda `git`); comentarios *"You can delete this script"* sobre `createKeys` y `update`; se reindenta `update` a 2 espacios.
+- `3376ebd` — **Scripts (4):** comentarios nuevos (*"Configuration setup"*, *"Installation of NixOS and setting 'root' password"*, *"Setting the new user"*, *"Final messages"*) y typo *"installationr"*. En los scripts GPT unifica los mensajes finales con los de MBR (`echo ""` y *"REMOVE"*). Desde acá los 4 scripts quedan en **paridad total** (solo difieren en particionado y disco).
+- `4dcf977` — **README:** se quita la nota *"(No copiar este comando para Upcloud)"* del comando GPT.
+- `540f5d5` — **README:** se quitan las notas *"Especialmente creado para máquinas virtuales."*.
+- `99f0190` — **README:** títulos *"Comandos para servidores VPS"* y *"Comandos para PCs"*; se reemplaza `## Comandos:` por `---`.
+- `669dcea` — **README:** nueva descripción: *"Scripts para primera instalación de NixOS para servers VPS probados en Upcloud y para computadoras personales."*.
+- `5255da1` — **README:** en PCs, *"Comando CURL para discos GPT (UEFI):"* → *"Para discos GPT (UEFI):"*.
+- `e52d56d` — **README:** separadores `---` entre opciones.
+- `73ddf0e` — **README:** títulos centrados con `<div align="center"><h3>…</h3></div>` (en vez de `style="text-align: center"`, que GitHub ignora).
+- `a305a40` — **README:** títulos de sección en `<h3>` centrados, `<br>` entre VPS y PCs, *"¡Este es el correcto para VPS Upcloud!"*.
+- `6090692` — **Scripts:** nuevos `install-mbr-for-pc.sh` e `install-gpt-for-pc.sh`, copias de los de VPS que piden el nombre del disco (`diskName`, con ayuda para `lsblk`), usan `/dev/$diskName` y `/dev/$diskName"N"`, swap de **2 GB** y `boot.loader.grub.device = "/dev/$diskName"`. **README:** secciones "Para servidores VPS" y "Para PCs", subtítulo "Próximos pasos".
+- `6f4eb45` — **README:** el comando `ssh` agrega `-o UserKnownHostsFile=/tmp/known_hosts_tmp`.
+- `0bca332` — **README:** ⚠️ el mensaje dice *"remove StrictHostKeyChecking"*, pero **agrega** `-o StrictHostKeyChecking=no` al comando `ssh`.
+- `2249661` — **Scripts (VPS):** el prompt de la contraseña del usuario pasa a *"Type new password for '$username': "*.
+- `ad77209` — **Scripts (VPS):** ⚠️ el mensaje dice *"Add clean on reboot"*, pero `tmp.cleanOnBoot` existía desde `70ccda9`. Lo que hace es **dividir el heredoc en dos**: el bloque 1 (`<< EOF`, interpolado) termina después de `security`, y el bloque 2 (`tee -a … << 'EOF'`, literal) contiene `systemPackages`, `createKeys`, `update`, alias, OpenSSH, firewall y `stateVersion`. Arregla la rotura de `99e94d7`. En `install-gpt.sh` además elimina el alias `update` viejo (`bash -c`, con `switch`) que tapaba al binario `update`, y los alias `createDeployKeys`/`connectRepo`.
+- `99e94d7` — **Scripts (VPS):** ⚠️ el mensaje dice *"for consistency"*: quita las comillas del delimitador (`<< 'EOF'` → `<< EOF`) para que `$username` se expanda. Efecto colateral: también se expandían al instalar `$repoUrl`, `$(tr …)`, `$repoParsed` y `$repo_url` del código de `createKeys`/`update`, que quedaban vacíos o rotos. Corregido en `ad77209`.
+- `385047c` — **Scripts (VPS):** los prompts de usuarios pasan **antes** del heredoc y `nixi` se reemplaza por `$username` en `users.users` y en `security.sudo.extraRules`. Como el heredoc todavía tenía comillas, quedaba `users.users.$username` literal (Nix inválido) hasta `99e94d7`.
+- `4515e20` — **README:** explica que el script pide usuario y clave; `ssh [nombre de usuario creado]@[IP del servidor]`. El paso de `connect-repo` siguió diciendo *"con usuario 'nixi'"* (P10).
+- `079fb32` — **Scripts (VPS):** pide el nombre del nuevo usuario (`username`) y su contraseña, junto con la de root, antes de instalar (todavía después del heredoc); `chpasswd` usa `$username`. Mensajes *"Password for root is saved!"*, *"All users are set!"*, *"Now installing NixOS..."*, *"REMOVE the installation media"*. El `configuration.nix` seguía con `nixi` fijo.
+
+## 2026-11-05
+
+- `dec92d5` — **Scripts (VPS):** el mensaje de `createKeys` termina en `:` (*"…como deploy key:"*).
+- `5dd96df` — **Scripts (VPS):** reemplaza el heredoc anidado de `/root/.ssh/config` por `echo -e "Host github.com\n  HostName …" | sudo tee /root/.ssh/config > /dev/null`. Arregla `39645bc`.
+- `185292e` — **README:** MBR primero con *"(Este es el correcto para VPS Upcloud)"*, GPT con *"(No copiar este comando para Upcloud)"*; pasos `ssh nixi@[IP del servidor]` y `connect-repo`.
+- `89618bf` — **Scripts (VPS):** `update` usa `nixos-rebuild boot` en vez de `switch` (la nueva configuración se aplica al reiniciar).
+- `ebdb074` — **Scripts (VPS):** líneas en blanco (`echo ""`) alrededor de los mensajes de `createKeys`.
+- `39645bc` — **Scripts (VPS):** refactor grande de `createKeys`/`update`:
+  - `update` pasa de alias (`bash -c '…'`) a `writeShellScriptBin "update"` (lee la URL con `sudo cat`, sin `&&` entre comandos) y `createKeys` lo llama directamente.
+  - La URL se convierte con `tr ':' '/'` (formato scp → `git+ssh://`) y se guarda con `sudo tee /root/.github_repo_url`; mensaje *"Repositorio se guardó correctamente: $repoParsed"*; `sleep 5` → `sleep 10`.
+  - En `install-mbr.sh` se quitan los alias `createDeployKeys` y `connectRepo`; `install-gpt.sh` los conservó, junto con el alias `update` viejo, hasta `ad77209`.
+  - ⚠️ Bug introducido: el `/root/.ssh/config` se escribe con un heredoc anidado cuyo `EOF` está en la columna 0, lo que **cierra el heredoc externo** del `configuration.nix`. El resto del código de `createKeys` se ejecutaba en el ISO al instalar. Corregido en `5dd96df`.
+- `88e67d7` — **Scripts (VPS):** quita comentarios sueltos del `configuration.nix` (*"Use the GRUB 2 boot loader"*, *"Security tools"*, *"System utilities"*, *"Enable the OpenSSH daemon"*).
+- `523fb37` — **Scripts (VPS):** quita más comentarios por defecto (red, zona horaria, cuenta de usuario).
+- `124fc94` — **Scripts (VPS):** elimina el bloque de comentarios por defecto de `nixos-generate-config` del `configuration.nix`; agrega `security.sudo.extraRules` (`nixi` puede ejecutar `ALL` con `NOPASSWD`); `createKeys` vuelve a usar `sudo` en `tee`, `ssh-keygen` y `cat`.
+- `5999e8d` — **Scripts (VPS):** quita los `sudo` de `createKeys` (revertido en `124fc94`); reemplaza la llamada a `update` dentro de `createKeys` por un `bash -c '…'` equivalente (con `switch`); simplifica el alias `update` (sin chequeos de archivo vacío o inexistente). En `install-gpt.sh` el cambio quedó parcial.
+- `1461f97` — **Scripts (VPS):** `createKeys` deja de usar `sudo -i` (no eleva las líneas siguientes de un script) y pasa a `sudo` por comando (`tee`, `ssh-keygen`, `cat`).
+- `9cddc06` — **Scripts (VPS):** la contraseña de `nixi` se pone con `echo "nixi:$password" | chpasswd -R /mnt` (el intento con `nixos-enter` queda comentado).
+- `3d6a57f` — **Scripts (solo `install-gpt.sh`):** línea en blanco antes de los mensajes finales.
+- `a590b41` — **Scripts (VPS):** mensajes *"Password for root set!"* e *"Installing NixOS..."*; prueba `nixos-enter --root /mnt` seguido de `echo "$password" | passwd nixi` (no funciona: `nixos-enter` abre un shell interactivo).
+- `20ce9fa` — **Scripts (VPS):** los prompts de contraseña pasan a `read -rp "…" var < /dev/tty` porque stdin es el script. Se pierde el `-s`: desde acá las contraseñas se ven en pantalla (P4).
+- `9f3fd05` — **Scripts (VPS):** prompts con `read -srp "Type new password: " …` (ocultos).
+- `da406e7` — **Scripts (VPS):** `echo ""` antes del prompt de root.
+- `060dc7f` — **Scripts (VPS):** pide la contraseña de root (`read -s passwordRoot`) y la pasa con `echo "$passwordRoot" | nixos-install`. No tiene efecto: `nixos-install` solo pide la contraseña si stdin es una terminal (P1). La de `nixi` pasa a `echo "$password" | nixos-enter --root /mnt -c 'passwd nixi'`.
+- `5f03610` — **Scripts (VPS):** revierte el `echo "…"` de `9df7b40` y vuelve al heredoc (`tee … > /dev/null << 'EOF'`); la contraseña de `nixi` vuelve a `nixos-enter --root /mnt -c 'passwd nixi'` interactivo.
+- `ecd864a` — **Scripts (VPS):** la contraseña de `nixi` se lee con `read -s` y se pasa por pipe a `nixos-enter … passwd nixi`.
+- `9df7b40` — **Scripts (VPS):**
+  - El `configuration.nix` se escribe con `echo "…" > /mnt/etc/nixos/configuration.nix` en vez de heredoc (frágil: el contenido tiene comillas dobles; revertido en `5f03610`).
+  - `PermitRootLogin = "yes"`.
+  - En `install-gpt.sh` reemplaza `systemd-boot` + `efi.canTouchEfiVariables` por `loader.grub` con `device = "/dev/vda"`. Es el **origen de P2**: GPT sin bootloader UEFI.
+- `090699a` — **Scripts (VPS):** en el alias `update`, `${repo_url}` → `$repo_url` (dentro de un string `''…''` de Nix, `${…}` es interpolación de Nix y hacía fallar la evaluación).
+- `57c1353` — **Scripts (VPS):** reindenta `createKeys`; en `install-mbr.sh` reemplaza el heredoc de `/root/.github_repo_url` por `echo "$repoUrl" > /root/.github_repo_url` (en `install-gpt.sh` ya se había hecho en `0ca1164`).
+- `0ca1164` — **Scripts (solo `install-gpt.sh`):** `echo "$repoUrl" > /root/.github_repo_url` en vez de heredoc; líneas en blanco.
+- `d34560d` — **README:** *"Primera instalación de NixOS para servers VPS. Probado en servers Upcloud."*.
+- `6c4190a` — **README:** mayúscula corregida (*"Para"* → *"para"*).
+- `3d88129` — **README:** descripción traducida al español.
+- `a417cfa` — **README:** sección "Comandos" con los `curl` para GPT (UEFI) y MBR (BIOS).
+- `435bdef` — **Scripts (VPS):** shebang `#!/bin/bash` → `#!/usr/bin/env bash`.
+- `2b8c100` — **Scripts (VPS):** `ssh-keygen … -N ""` (deploy key sin passphrase, para que root pueda clonar sin intervención).
+- `cd2d5bc` — **Scripts:** `install-gpt.sh` completo:
+  - Tabla GPT en `/dev/vda`: root ext4 `512MB`→`-1GB`, swap `-1GB`→`100%`, ESP FAT32 `1MB`→`512MB` (partición 3, flag `esp`, montada en `/mnt/boot`).
+  - Bootloader `systemd-boot` + `efi.canTouchEfiVariables`.
+  - El resto, igual que `install-mbr.sh` en ese momento (`createKeys`, alias `update`, etc.).
+- `7849a4f` — **Scripts (`install-mbr.sh`):** `createKeys` reinicia al terminar (*"Reiniciando sistema..."*, `sleep 5`, `sudo reboot`).
+- `d4ecd02` — **Scripts (`install-mbr.sh`):** `createKeys` ejecuta `update` automáticamente; el alias `update` usa `sudo` en `nixos-generate-config` y `nixos-rebuild`; nuevos alias `createDeployKeys`, `connectRepo` y `connect-repo` → `createKeys`. Queda comentado un `update` con la URL fija `git+ssh://git@github.com/mjb10/nixos-server`.
+- `b903640` — **Scripts (`install-mbr.sh`):** mensajes *"Repositorio se guardó correctamente."* e indicación de ejecutar `update`; `exit 0`.
+- `9ee0796` — **Scripts (`install-mbr.sh`):** descomenta el substituter `https://nix-community.cachix.org` (sin su clave pública: P3).
+- `719629c` — **Scripts (`install-mbr.sh`):** mensaje *"Usando repo dinámico"* → *"Actualizando con repo"*.
+- `0eb60c8` — **Scripts (`install-mbr.sh`):** líneas en blanco en `createKeys`.
+- `c0bd4f4` — **Scripts (`install-mbr.sh`):** primera versión de la conexión al repo del flake:
+  - `createKeys` (`writeShellScriptBin`): `sudo -i`, heredoc para `/root/.ssh/config` (`Host github.com`, deploy key, `StrictHostKeyChecking accept-new`), `ssh-keygen -t ed25519 -f /root/.ssh/github_deploy_key`, muestra la clave pública, pide la URL y la guarda en `/root/.github_repo_url`.
+  - Alias `update` (`bash -c`): valida que exista el archivo y ejecuta `nixos-generate-config && nixos-rebuild switch --flake "git+ssh://${repo_url}#nixos" --refresh --impure --no-write-lock-file -I hardware=/etc/nixos/hardware-configuration.nix`.
+  - Alias `logs` y `disco`.
+  - En comentarios queda la versión anterior con la URL fija `git@github.com/mjb10/nixos-server`.
+- `61cdee6` — **Scripts:** swap de `install-mbr.sh` de 4 GB a **1 GB** (`-4GB` → `-1GB`); se crea `install-gpt.sh` vacío (solo shebang). **README:** *"First install NixOS system for VPS servers"*.
+- `70ccda9` — **Scripts:** primer `install-mbr.sh`:
+  - `sudo -i`; MBR en `/dev/vda` con root `1MB`→`-4GB` (flag `boot`) y swap de 4 GB; ext4 `nixos` y swap `swap`; `nixos-generate-config --root /mnt`.
+  - `configuration.nix` completo con `tee … << 'EOF'`: GRUB en `/dev/vda`, `linuxPackages_latest`, `tmp.cleanOnBoot`, flakes, `cache.nixos.org`, NetworkManager, zona horaria de Buenos Aires, usuario fijo `nixi` (`wheel`, `docker`, `tree`), `fail2ban`/`git`/`btop`, OpenSSH sin root con contraseña y `AllowGroups = [ "wheel" ]`, firewall apagado, `stateVersion = "26.11"`, con todos los comentarios por defecto.
+  - `nixos-install`, `nixos-enter --root /mnt -c 'passwd nixi'` y `poweroff`.
+- `69d8853` — **README:** commit inicial, solo el título `# nixos-first-install`.
