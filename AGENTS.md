@@ -4,7 +4,7 @@
 > `CLAUDE.md` es solo un alias que importa este archivo: **editá siempre `AGENTS.md`**, nunca `CLAUDE.md`.
 > Este archivo **describe** el proyecto y cambia poco. El **estado** (qué funciona, qué está probado, problemas, riesgos y correcciones) está en [`STATUS.md`](STATUS.md), que cambia casi tan seguido como el historial.
 > Historial detallado commit por commit: [`CHANGELOG.md`](CHANGELOG.md) (lo más nuevo arriba).
-> Revisado el **2026-11-27** contra el commit **`fe547c1`** más el modo de bajo consumo sin commitear de `install-gpt-lowspec-exo.sh` (P15: un solo núcleo, pantalla al 5 %, una compilación y una descarga a la vez; ver `CHANGELOG.md`). La revisión completa de todo el documento es del 2026-11-07 (`b4f632f`). Si `git log -1` muestra otro commit, revisá lo que cambió después (`git log 1a13cba..HEAD -p`) antes de confiar ciegamente en este documento.
+> Revisado el **2026-12-02** contra el commit **`ed2f107`** más el nuevo `install-lowspec-noswap.sh` (genérico, UEFI y BIOS), sin commitear (ver `CHANGELOG.md`). La revisión completa de todo el documento es del 2026-11-07 (`b4f632f`). Si `git log -1` muestra otro commit, revisá lo que cambió después (`git log 1a13cba..HEAD -p`) antes de confiar ciegamente en este documento.
 
 ---
 
@@ -23,7 +23,7 @@
 
 - **Qué es:** 4 scripts Bash que hacen la *primera instalación* de NixOS desde el ISO live: particionan y formatean un disco, generan un `configuration.nix` mínimo, ejecutan `nixos-install` y apagan la máquina.
 - **Para qué:** dejar un sistema base al que se entra por SSH y que, con un solo comando (`connect-repo`), pasa a gestionarse desde **otro repositorio con un flake de NixOS** (externo a este repo, ver §7). Además, con los scripts de VPS la máquina corre su propia **tailnet**: es servidor **headscale** (con HTTPS vía Caddy si se ingresa un dominio, o por HTTP plano con la IP si no) y a la vez nodo **tailscale** de esa tailnet. Las PCs instaladas con los scripts de PC se suman a esa tailnet como clientes con `connect-tailnet` (§3, Fase 2b; hoy solo en `install-msdos-pc.sh`).
-- **Un quinto script, aparte:** `install-gpt-lowspec-exo.sh`, para la tableta EXO Wings K1322 (2 en 1). Borra los discos antes de particionar y, en vez de un sistema mínimo, instala directamente el sistema del repo del flake (`nixos-install --flake`), sin `connect-repo` (§2, §3, §7.1). Tiene una copia sin partición swap, `install-gpt-lowspec-noswap.sh` (§2).
+- **Un quinto script, aparte:** `install-gpt-lowspec-exo.sh`, para la tableta EXO Wings K1322 (2 en 1). Borra los discos antes de particionar y, en vez de un sistema mínimo, instala directamente el sistema del repo del flake (`nixos-install --flake`), sin `connect-repo` (§2, §3, §7.1). Tiene una copia sin partición swap, `install-gpt-lowspec-noswap.sh`, y otra copia sin swap y genérica, para cualquier máquina con UEFI o BIOS, `install-lowspec-noswap.sh` (§2).
 - **Dónde se usa:** VPS (probado en **Upcloud** con `install-mbr.sh`, hoy `install-msdos.sh`) y PCs; `install-gpt-lowspec-exo.sh`, en la EXO (el dueño también lo prueba en PCs con `sda`).
 - **Cómo se ejecuta:** solo desde el ISO live de NixOS, en la máquina que se va a borrar: `curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/<script>.sh | bash`. ⚠️ Borra el disco sin preguntar: nunca en el host ni en una máquina con datos (§10).
 - **Estado:** en [`STATUS.md`](STATUS.md) (qué script funciona y está probado, problemas conocidos, riesgos y correcciones).
@@ -47,6 +47,7 @@ Estructura plana, sin subdirectorios.
 | `install-gpt-pc.sh` | `install-gpt-for-pc.sh` | PC | GPT | UEFI de 64 y de 32 bits (y BIOS) | Limine | se pregunta (`diskName`) | 2 GB |
 | `install-gpt-lowspec-exo.sh` | `install-gpt-exo.sh` (desde `8a2a71f` hasta el 2026-12-02) | EXO Wings K1322 (y PCs con UEFI) | GPT | UEFI de 32 bits (D-64 de `nixos-ferchu`) | el que defina el flake (para la EXO, Limine con `BOOTIA32.EFI`) | detectado solo (la eMMC, p. ej. `mmcblk1`) | 2 GB |
 | `install-gpt-lowspec-noswap.sh` | `install-gpt-noswap.sh` (nuevo el 2026-12-02, renombrado antes de commitearlo) | igual que `install-gpt-lowspec-exo.sh` | GPT | igual | igual | igual | ninguna (solo el archivo temporal durante la instalación) |
+| `install-lowspec-noswap.sh` | (nuevo el 2026-12-02) | cualquier máquina, con UEFI o BIOS (también las de pocos recursos); genérico, sin referencias a la EXO | GPT (verificada) | UEFI de 64 y de 32 bits, y BIOS | el que defina el flake, que tiene que instalar las dos partes (se comprueba al final) | igual que `install-gpt-lowspec-exo.sh` | ninguna (igual que `install-gpt-lowspec-noswap.sh`) |
 
 Las URLs raw con los nombres anteriores ya no existen en `main` (devuelven 404).
 
@@ -86,6 +87,18 @@ Es para la EXO Wings K1322 (2 en 1, Intel Bay Trail Z3735F, 2 GB de RAM, eMMC de
 - **Particionado propio** (§4).
 
 `install-gpt-lowspec-noswap.sh` (2026-12-02) es una copia de `install-gpt-lowspec-exo.sh` sin partición swap: root ocupa también ese espacio, y por eso la ESP es la partición 2 y la BIOS la 3 (`parted` numera en el orden de creación). La reanudación (`has_install_layout`) busca esas 3 particiones, así que un disco de `install-gpt-lowspec-exo.sh` se borra en vez de seguirse. Todo lo demás es igual, y tampoco entra en la paridad. Un cambio en `install-gpt-lowspec-exo.sh` no se copia acá solo: se decide en cada caso.
+
+`install-lowspec-noswap.sh` (2026-12-02) es una copia de `install-gpt-lowspec-noswap.sh` (mismas 3 particiones) para **cualquier máquina**, y para que el disco arranque **con UEFI y con BIOS**, sin importar con qué firmware arrancó el live. Los dos scripts conviven: `install-gpt-lowspec-noswap.sh` queda como está (decisión del dueño). El cargador sigue saliendo del flake (§7.1); el script prepara el disco y comprueba el resultado:
+
+- **Genérico:** los comentarios y mensajes no nombran a la EXO. Hablan de máquinas de pocos recursos, de tabletas o de UEFI de 32 bits en general. El comportamiento heredado sigue igual: prefiere la eMMC si hay una sola, ofrece las tarjetas SD como disco de archivos (etiqueta `microSD`), usa el archivo de swap de 8 GiB y `--max-jobs 1`.
+- **Bajo consumo solo si hace falta (P15):** el modo (un solo núcleo sin ráfaga, pantalla al 5 %, `--cores 1` y `max-substitution-jobs 1`) se activa si la máquina tiene batería o menos de `lowRamMiB` (5120 MiB de `MemTotal`, o sea 4 GB instalados o menos), cualquiera de las dos. Cuenta como batería una fuente de `/sys/class/power_supply` de tipo `Battery`, presente (`present` distinto de 0) y que no sea de un dispositivo conectado (`scope` distinto de `Device`, como un mouse inalámbrico). Si no puede leer la RAM, la cuenta como poca. Las opciones de `nixos-install` van en el array `lowPowerOptions`, vacío sin el modo. El script dice si lo activó y por qué.
+- **Firmware:** dice con cuál arrancó el live, sin avisar que falta UEFI. Con BIOS, advierte que `nixos-install` falla si el flake escribe una entrada de arranque (`canTouchEfiVariables = true` sin `efiInstallAsRemovable = true`).
+- **GPT verificada:** `check_gpt_layout` lee la tabla con `parted -s -m … print`, también al seguir una corrida anterior, y corta antes de formatear si no es `gpt`, si no son 3 particiones (`root`, `ESP`, `BIOS`) o si faltan las marcas `esp` (2) o `bios_grub` (3).
+- **MBR:** antes de `nixos-install` pone en cero el código de arranque (los primeros 440 bytes), que `wipefs` y `parted` conservan. `nixos-install` reinstala el cargador cada vez, así que es seguro también al seguir.
+- **Control final:** muestra si quedaron `EFI/BOOT/BOOTX64.EFI`, `EFI/BOOT/BOOTIA32.EFI` y código en el MBR. Si falta BIOS o `BOOTX64.EFI` (o `BOOTIA32.EFI` en una máquina con UEFI de 32 bits), dice qué opción del flake falta y espera Enter antes de apagar.
+- **BIOS muy viejas, sin cubrir a propósito:** algunas solo arrancan un disco con una partición activa en el MBR. Marcar como activa la partición del MBR protector (`parted … disk_set pmbr_boot on`) las haría arrancar, pero la especificación de UEFI lo prohíbe, y los UEFI estrictos dejan de arrancar el disco. Por eso no se marca (§11). El README explica cómo marcarla a mano en una máquina puntual.
+
+Tampoco entra en la paridad, y los cambios en las otras dos copias no se le pasan solos.
 
 ### Documentación
 
@@ -194,6 +207,7 @@ Motivo (pedido del dueño, 2026-11-26): con el camino de los 4 scripts, la prime
 | `install-gpt-pc.sh` | root ext4 `nixos`, `1024MB` → `-2GB` | swap `-2GB` → `100%` | ESP FAT32 `boot`, `2MB` → `1024MB` (desde `f50b589`; antes `1MB`, de `56b7b24`), flag `esp`, montada en `/mnt/boot`. Más una partición 4 BIOS boot, `1MiB` → `2MiB` (`bios_grub`) |
 | `install-gpt-lowspec-exo.sh` | root ext4 `nixos`, `1024MiB` → `-2GB` | swap `-2GB` → `100%` | ESP FAT32 `boot`, `1MB` → `512MB`, flag `esp`, montada en `/mnt/boot`. Más una partición 4 BIOS boot, `512MiB` → `1024MiB` (`bios_grub`) |
 | `install-gpt-lowspec-noswap.sh` | root ext4 `nixos`, `1024MiB` → `100%` | ESP FAT32 `boot`, `1MB` → `512MB`, flag `esp`, montada en `/mnt/boot` | BIOS boot, `512MiB` → `1024MiB` (`bios_grub`). Sin swap |
+| `install-lowspec-noswap.sh` | igual que `install-gpt-lowspec-noswap.sh` | igual (UEFI arranca desde acá: `EFI/BOOT/BOOTX64.EFI` o `BOOTIA32.EFI`) | igual (BIOS: el resto del cargador, después del MBR; para Limine, `partitionIndex = 3`). Verificada con `parted` antes de formatear |
 
 - En GPT la ESP es la **partición 3** aunque físicamente esté al principio del disco, porque se crea última. Los `mkfs`/`mount` dependen de esa numeración.
 - Los scripts MSDOS **no tienen ninguna partición FAT**: `/boot` queda dentro de la ext4. Por eso usan GRUB solo BIOS: Limine solo lee particiones FAT (se usó desde `f35753d` y se revirtió el 2026-11-25).
@@ -328,6 +342,11 @@ Como instala con `nixos-install --flake` y no escribe `configuration.nix`, el fl
 3. **Leer `DISK` sin `/dev/`** (p. ej. `mmcblk1`), con `builtins.getEnv "DISK"`. Funciona porque el script usa `--impure`.
 4. **Deploy key y URL:** si el `update` del flake usa la deploy key de `/root/.ssh/` y lee `/root/.github_repo_url`, el script se los deja en el sistema nuevo, en el mismo formato que dejaba `createKeys`.
 5. **Substituters:** los que declare el sistema del flake (`nix.settings`) no se usan durante la instalación, porque rige el `nix.conf` del live. Lo que no esté en `cache.nixos.org` se compila en la EXO (por ejemplo, el Limine de 32 bits), y eso pesa en memoria (R6).
+6. **Solo con `install-lowspec-noswap.sh` (UEFI y BIOS):** para que el disco arranque con los dos, el cargador del flake tiene que instalar las dos partes:
+   - con **Limine**: `biosSupport = true`, `biosDevice = "/dev/${DISK}"` (con `DISK` de `builtins.getEnv`), `partitionIndex = 3` (la partición BIOS de ese script; en `install-gpt-lowspec-exo.sh` es la 4), `efiSupport = true` y `efiInstallAsRemovable = true`, más `BOOTIA32.EFI` en `additionalFiles` para UEFI de 32 bits;
+   - con **GRUB**: `device = "/dev/${DISK}"`, `efiSupport = true` y `efiInstallAsRemovable = true` (con `canTouchEfiVariables = false`).
+
+   Sin `efiInstallAsRemovable`, una instalación desde un live arrancado por BIOS falla, y el disco solo arranca por UEFI en la máquina donde se escribió la entrada. El script muestra al final qué quedó instalado.
 
 ---
 
@@ -427,7 +446,7 @@ cat "$(nix-build --no-out-link -E '
 ')"
 ```
 
-- **Por qué es seguro:** los comandos corren dentro del sandbox de builds de Nix, con un usuario sin privilegios (`nixbld`), sin red, sin `sudo`, sin acceso a tu `$HOME` ni a los discos (el `/dev` del sandbox no tiene dispositivos de bloque). Solo ven una copia de solo lectura de los `install-*.sh` (hoy seis, con `install-gpt-lowspec-exo.sh` e `install-gpt-lowspec-noswap.sh`) en `/nix/store`: el `filter` deja afuera todo lo demás, para que ningún otro archivo de la carpeta (por ejemplo, algo sin commitear con datos privados) termine en el store, que es legible por todos los usuarios. En el host solo quedan esa copia y un archivo de texto con el resultado. Como `--no-out-link` no crea raíces de GC, el próximo garbage collection normal los elimina: no hace falta correr nada.
+- **Por qué es seguro:** los comandos corren dentro del sandbox de builds de Nix, con un usuario sin privilegios (`nixbld`), sin red, sin `sudo`, sin acceso a tu `$HOME` ni a los discos (el `/dev` del sandbox no tiene dispositivos de bloque). Solo ven una copia de solo lectura de los `install-*.sh` (hoy siete, con `install-gpt-lowspec-exo.sh`, `install-gpt-lowspec-noswap.sh` e `install-lowspec-noswap.sh`) en `/nix/store`: el `filter` deja afuera todo lo demás, para que ningún otro archivo de la carpeta (por ejemplo, algo sin commitear con datos privados) termine en el store, que es legible por todos los usuarios. En el host solo quedan esa copia y un archivo de texto con el resultado. Como `--no-out-link` no crea raíces de GC, el próximo garbage collection normal los elimina: no hace falta correr nada.
 - **Requisito:** el sandbox de Nix tiene que estar activado. En NixOS viene así por defecto; comprobalo con `grep '^sandbox' /etc/nix/nix.conf` (debe decir `true`). Si dice `false`, **no** uses este método.
 - `<nixpkgs>` tiene que resolver: `nix-instantiate --find-file nixpkgs` debe devolver una ruta.
 - `bash -n` revisa **un solo archivo por invocación** (con `bash -n a.sh b.sh`, `b.sh` se toma como argumento de `a.sh` y no se revisa); por eso el `for`.
@@ -441,7 +460,7 @@ Alternativa sin Nix (otra máquina): un contenedor **rootless**, sin red y con e
 podman run --rm --network=none -v "$PWD":/src:ro -w /src docker.io/library/bash:5 \
   bash -c 'for f in install-*.sh; do bash -n "$f" && echo "bash -n OK: $f"; done'
 podman run --rm --network=none -v "$PWD":/src:ro -w /src docker.io/koalaman/shellcheck:stable \
-  install-gpt-lowspec-exo.sh install-gpt-lowspec-noswap.sh install-gpt-pc.sh install-gpt.sh install-msdos-pc.sh install-msdos.sh
+  install-gpt-lowspec-exo.sh install-gpt-lowspec-noswap.sh install-gpt-pc.sh install-gpt.sh install-lowspec-noswap.sh install-msdos-pc.sh install-msdos.sh
 ```
 
 Nunca uses `--privileged`, `--device` ni montes `/dev` o discos del host. Preferí `podman` rootless: Docker con el grupo `docker` equivale a root en el host.
@@ -497,6 +516,8 @@ Lo único que prueba el comportamiento de verdad (particionado, el Nix generado,
 | Swap temporal (4 GiB en `ec0d9a4`, 8 GiB en `fe547c1`), `vm.swappiness=150`, `vm.min_free_kbytes=65536` y `ulimit -c 0` durante `nixos-install` en `install-gpt-lowspec-exo.sh` | `ec0d9a4`, `fe547c1` (2026-11-27) | Kernel panic en la EXO al evaluar el flake (P14). Se usa un archivo temporal y no una partición de swap más grande: funciona también al seguir una corrida anterior, sin borrar el disco, y no le quita lugar a la eMMC después de instalar. La swap del sistema instalado la define el flake. |
 | Volver a correr `install-gpt-lowspec-exo.sh` sigue la instalación anterior (`has_install_layout`, `format_part`), con `ERASE` para empezar de cero | `68cf7ff` | Pedido del dueño, después de P13: que una corrida cortada por un error no obligue a borrar y particionar de nuevo. Se detecta por el estado del disco (los nombres de las particiones y `blkid`), no por un archivo de estado: sirve también después de reiniciar el live. `nixos-install` se vuelve a correr siempre, porque reutiliza lo que ya hizo y saltearlo podría dejar el sistema sin cargador de arranque (el perfil `system` existe antes de instalarlo). |
 | Borrar los discos antes de particionar (`release_disk`, `wipe_disk`) | sin commitear (2026-11-26) | Pedido del dueño: en la EXO, `cfdisk` sin argumentos solo abre la USB del instalador, y la eMMC viene con Windows. Además libera lo que dejó montado una corrida anterior en la misma sesión. |
+| En `install-lowspec-noswap.sh`, el modo de bajo consumo solo con batería o con menos de 5 GiB de RAM | sin commitear (2026-12-02) | Pedido del dueño: el script es para cualquier máquina, y en una potente el modo solo la hace más lenta. Con batería (P15) o con poca RAM (máquinas de bajo consumo, y las descargas y compilaciones de a una también usan menos memoria), cualquiera de las dos, se activa. El límite de 5 GiB es una elección para cubrir las máquinas de 4 GB: el kernel informa algo menos que la RAM instalada. |
+| `install-lowspec-noswap.sh` no marca como activa la partición del MBR protector (`pmbr_boot`) | sin commitear (2026-12-02) | El dueño pidió cubrir las BIOS viejas solo si no afectaba a las nuevas ni a UEFI. Afecta: la especificación de UEFI (2.8, §5.2.3) prohíbe la marca, OVMF/edk2 trataba la GPT como inválida con ella hasta un parche de 2021, y otros UEFI estrictos no arrancan el disco. Una máquina vieja que la necesite se arregla a mano (README). Fuentes: [edk2-devel](https://listman.redhat.com/archives/edk2-devel-archive/2021-July/036774.html), [Red Hat 1988760](https://bugzilla.redhat.com/show_bug.cgi?id=1988760), [FreeBSD](https://lists.freebsd.org/pipermail/freebsd-current/2015-July/056592.html), [SUSE](https://www.suse.com/support/kb/doc/?id=7023923). |
 | Discos extra como ext4 vacío para archivos, sin montar (`files_disk`) | sin commitear (2026-11-26) | Pedido del dueño, para la microSD. El formato ext4 lo eligió él, y montarla sola quedó descartado. La raíz es `root:users` con modo `2775` porque el script no crea usuarios: así puede escribir cualquier usuario normal del flake. |
 
 ---
@@ -517,7 +538,7 @@ El desarrollo empezó el 2026-11-05: 72 commits al `b4f632f` (2026-11-07), 98 al
 10. **2026-11-20 a 2026-11-23:** GRUB con `efiSupport` en los 4. En `install-gpt-for-pc.sh`, una serie de pruebas: ESP de 1 GB, una partición `bios_grub` (agregada y después comentada), `parted -s` y el paso a Limine (con `tailscale` y `connect-tailnet` comentados). En PC se comenta el segundo `clear`.
 11. **2026-11-25:** Limine en los 4, renombre de los scripts (`mbr` → `msdos`, `-for-pc` → `-pc`), `parted -s` y `mkfs.ext4 -F` en los 4, y vuelta a GRUB en todos menos `install-gpt-pc.sh` (solo BIOS en los MSDOS, solo UEFI en `install-gpt.sh`; `8c5b808`, junto con el nuevo `STATUS.md`). Después: el segundo `clear` comentado también en VPS, y en `install-gpt-pc.sh` la partición BIOS activa y Limine de 32 bits (`BOOTIA32.EFI`). Nace `install-gpt-exo.sh` para la EXO Wings K1322 (detección del disco, confirmación, preguntas antes de borrar) y se ajusta su particionado varias veces esa noche.
 12. **2026-11-26:** en `install-gpt-exo.sh` (sin commitear): borrado de los discos antes de particionar, microSD como disco ext4 para archivos, corrección del solapamiento de particiones (P12) e instalación directa desde el flake (`nixos-install --flake`), con la deploy key y el repo comprobados antes de borrar. El script deja de escribir `configuration.nix` y de crear usuarios.
-13. **2026-12-02:** `install-gpt-exo.sh` pasa a llamarse `install-gpt-lowspec-exo.sh`, y nace su copia sin partición swap, `install-gpt-lowspec-noswap.sh` (que se creó como `install-gpt-noswap.sh`).
+13. **2026-12-02:** `install-gpt-exo.sh` pasa a llamarse `install-gpt-lowspec-exo.sh`, y nace su copia sin partición swap, `install-gpt-lowspec-noswap.sh` (que se creó como `install-gpt-noswap.sh`). Después, otra copia, `install-lowspec-noswap.sh` (sin commitear), para que el disco arranque con UEFI y con BIOS: verifica la tabla GPT y, al final, qué instaló el flake.
 
 ---
 

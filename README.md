@@ -100,3 +100,25 @@ Este script no instala un sistema mínimo: instala directamente la configuració
 - `ERASE`: borra el disco y empieza de cero.
 
 **4.** Sacá el USB y encendé: arranca directamente con la configuración de tu repo.
+
+<br>
+
+<div align="center">
+    <h3> Cualquier máquina, con UEFI o BIOS (instala directamente desde tu repo, sin swap) </h3>
+</div>
+
+```bash
+curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-lowspec-noswap.sh | bash
+```
+
+⚠️ Borra el disco que confirmes. Correlo solo desde el USB de instalación de NixOS, con red, y si la máquina arranca por UEFI, con Secure Boot apagado.
+
+Los pasos son los mismos que en la sección anterior (1 a 4). Las diferencias:
+- **Sirve para cualquier máquina**, arranque el USB por UEFI o por BIOS. El disco queda siempre en GPT, con una partición EFI (para UEFI de 64 y de 32 bits) y una partición BIOS boot (para BIOS). Antes de formatear, el script comprueba que la tabla haya quedado así.
+- **No crea partición swap:** root ocupa todo el disco. Si querés swap en el sistema instalado, declarala en el flake (`swapDevices` o `zramSwap`).
+- **Modo de bajo consumo, solo si hace falta:** se activa si la máquina tiene batería, si tiene menos de 5 GiB de RAM o las dos cosas. En ese modo usa un solo núcleo, baja la pantalla al 5 % y hace una descarga y una compilación por vez. La instalación tarda más, pero la batería aguanta. En las demás máquinas instala con todos los núcleos. Al empezar la instalación, el script dice si lo activó y por qué.
+- **Tu flake tiene que instalar el cargador de arranque para los dos firmwares.** El script le pasa el disco en la variable `DISK`, sin `/dev/` (p. ej. `sda`), que el flake lee con `builtins.getEnv "DISK"`.
+  - Con Limine: `biosSupport = true`, `biosDevice = "/dev/${DISK}"`, `partitionIndex = 3`, `efiSupport = true` y `efiInstallAsRemovable = true`, más `BOOTIA32.EFI` si la máquina tiene UEFI de 32 bits.
+  - Con GRUB: `device = "/dev/${DISK}"`, `efiSupport = true` y `efiInstallAsRemovable = true`.
+- **Al final te dice qué quedó instalado** para UEFI de 64 bits, UEFI de 32 bits y BIOS. Si falta BIOS o UEFI de 64 bits, te dice qué le falta al flake y espera Enter antes de apagar.
+- **BIOS muy viejas:** algunas solo arrancan un disco que tenga una partición marcada como activa en el MBR, y un disco GPT no la tiene. El script no la marca, porque con esa marca algunos UEFI dejan de arrancar el disco. Si te toca una de esas máquinas, marcala a mano desde el USB de instalación, sabiendo que ese disco puede dejar de arrancar por UEFI: `sudo parted /dev/<disco> disk_set pmbr_boot on`.
