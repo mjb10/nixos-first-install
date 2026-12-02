@@ -4,8 +4,8 @@
 # Run it from the NixOS installer USB, with network.
 #
 # Before running it:
-# - The firmware is most likely 32-bit UEFI (D-64). The stock NixOS installer USB only has the
-#   64-bit EFI loader and may not boot on the EXO: see docs/area3-implementacion/fase7-host.md (A3-78).
+# - The firmware is most likely 32-bit UEFI. The stock NixOS installer USB only has the
+#   64-bit EFI loader and may not boot on the EXO.
 # - Turn Secure Boot off in the firmware setup (Limine is not signed).
 # - Have the flake repository ready: the script shows a deploy key to add to it on GitHub.
 # - This script ERASES the chosen disk, Windows included.
@@ -143,7 +143,7 @@ else
 fi
 echo "Disk to install on: /dev/$diskName"
 
-# The EXO boots with UEFI (32-bit, D-64). Warn if this live system did not boot in UEFI mode.
+# The EXO boots with UEFI (32-bit). Warn if this live system did not boot in UEFI mode.
 if [ -d /sys/firmware/efi ]; then
   echo "Firmware: UEFI, $(cat /sys/firmware/efi/fw_platform_size 2>/dev/null || echo '?') bits"
 else
@@ -339,11 +339,11 @@ else
   # Next, add a swap partition. The size required will vary according to needs, here a 2 GB one is created (the EXO has 2 GB of RAM; swap also helps nix evaluate the flake).
   parted -s /dev/$diskName -- mkpart swap linux-swap -2GB 100% || fail "$partFail"
 
-  # Finally, the boot partition. NixOS by default uses the ESP (EFI system partition) as its /boot partition. It takes the first half of the space reserved at the start of the disk (1MB to 512MB; the BIOS boot partition below takes 512MiB to 1024MiB). On the EXO, the 32-bit UEFI firmware starts Limine from EFI/BOOT/BOOTIA32.EFI on this partition (D-64).
+  # Finally, the boot partition. NixOS by default uses the ESP (EFI system partition) as its /boot partition. It takes the first half of the space reserved at the start of the disk (1MB to 512MB; the BIOS boot partition below takes 512MiB to 1024MiB). On the EXO, the 32-bit UEFI firmware starts Limine from EFI/BOOT/BOOTIA32.EFI on this partition.
   parted -s /dev/$diskName -- mkpart ESP fat32 1MB 512MB || fail "$partFail"
   parted -s /dev/$diskName -- set 3 esp on || fail "$partFail"
 
-  # BIOS boot partition: the EXO does not use it (UEFI only); it stays for PCs with BIOS, like nixos-ferchu's biosSupport = true
+  # BIOS boot partition: the EXO does not use it (UEFI only); it stays for PCs with BIOS, for a flake with Limine's biosSupport = true
   parted -s /dev/$diskName -- mkpart BIOS 512MiB 1024MiB || fail "$partFail"
   parted -s /dev/$diskName -- set 4 bios_grub on || fail "$partFail"
 fi
