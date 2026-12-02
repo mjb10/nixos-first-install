@@ -30,10 +30,12 @@
 #
 # Changes from install-gpt-lowspec-noswap.sh (same partitions): it is for any machine, with UEFI or BIOS. It does not
 # warn when the installer booted with BIOS; it checks on the disk that the partition table is GPT, with the esp and
-# bios_grub flags; it clears the boot code of the MBR before nixos-install; and at the end it shows whether the
-# bootloader of the flake was installed for 64-bit UEFI, 32-bit UEFI and BIOS (and waits for Enter if something is
-# missing). The low power mode (one CPU core, dimmed screen, one build and one download at a time) only runs on
-# machines with a battery and/or with less than 5 GiB of RAM; other machines install with every core.
+# bios_grub flags; it clears the boot code of the MBR before nixos-install; it installs Limine 12.11.2 whatever version
+# the nixpkgs of the flake has (limineVersion, only for the installation); and at the end it shows whether the
+# bootloader of the flake was installed for 64-bit UEFI, 32-bit UEFI and BIOS, and the Limine version (and waits for
+# Enter if something is missing or the version is not the pinned one). The low power mode (one CPU core, dimmed
+# screen, one build and one download at a time) only runs on machines with a battery and/or with less than 5 GiB of
+# RAM; other machines install with every core.
 #
 # Old BIOSes that only boot a disk with an active MBR partition: not covered on purpose. Marking the partition of the
 # protective MBR as active (parted disk_set pmbr_boot on) makes them boot, but the UEFI specification forbids it and
@@ -455,10 +457,43 @@ mount "${part}2" /mnt/boot || fail "Could not mount ${part}2 (ESP) on /mnt/boot.
 # system itself comes from the flake, so no configuration.nix is written.
 mkdir -p /mnt/etc/nixos
 nixos-generate-config --root /mnt --show-hardware-config > /mnt/etc/nixos/hardware-configuration.nix || fail "Could not generate the hardware configuration."
-# The flake can import it as <hardware> (the -I of nixos-install below) or as /etc/nixos/hardware-configuration.nix.
-# While installing, that absolute path is read on this live system, so a copy goes there too.
+
+# Limine pinned to one version for the installation (limineVersion): whatever the flake builds from pkgs.limine
+# (pkgs.limine.override { targets = [ "i686" "x86_64" ]; } too, for BOOTIA32.EFI) is this version, not the one of the
+# nixpkgs of the flake. A flake without Limine (with GRUB, for example) does not change.
+# How: the flake imports the hardware configuration as <hardware> (the -I of nixos-install below) or as
+# /etc/nixos/hardware-configuration.nix. While installing, both are this file of the live system: a module that imports
+# the real one (/mnt/etc/nixos/hardware-configuration.nix) and adds a nixpkgs overlay that replaces pkgs.limine.
+# It is in the RAM of this live system, so the pin is for the installation only: the installed system keeps the plain
+# hardware configuration, and a flake whose rebuild ('update') passes its own -I hardware= or regenerates the hardware
+# configuration goes back to its own Limine on the first rebuild, unless the flake pins this version too.
+# - This version is not in the binary cache: Limine gets compiled here (a few minutes; slower in low power mode).
+# - A flake with read-only pkgs (nixpkgs.nixosModules.readOnlyPkgs) does not take overlays: nixos-install stops with
+#   an error about nixpkgs.overlays being read-only. A flake that takes Limine from somewhere else (its own input, for
+#   example) ignores the pin. The boot check at the end shows the Limine version installed.
+# To change the version: limineVersion and the hash of its tarball (nix store prefetch-file <tarball url>).
+limineVersion=12.11.2
+limineHash=sha256-mFNB3sLlHpHlwOqHF6cFtR7SpPaUCRu61Ptkcx1SKq8=
 mkdir -p /etc/nixos
-cp /mnt/etc/nixos/hardware-configuration.nix /etc/nixos/hardware-configuration.nix
+cat > /etc/nixos/hardware-configuration.nix << NIX || fail "Could not write /etc/nixos/hardware-configuration.nix on this live system."
+# Written by install-lowspec-noswap.sh, for the installation only: the hardware configuration of the new system and
+# Limine $limineVersion.
+{ ... }:
+{
+  imports = [ /mnt/etc/nixos/hardware-configuration.nix ];
+  nixpkgs.overlays = [
+    (final: prev: {
+      limine = prev.limine.overrideAttrs (old: {
+        version = "$limineVersion";
+        src = final.fetchurl {
+          url = "https://github.com/Limine-Bootloader/Limine/releases/download/v$limineVersion/limine-$limineVersion.tar.gz";
+          hash = "$limineHash";
+        };
+      });
+    })
+  ];
+}
+NIX
 
 # The flake to install: git+ssh://git@github.com/user/repo.git[?ref=branch]#profile (the query goes before the '#')
 flake_ref() {
@@ -553,13 +588,14 @@ echo ""
 # - XDG_CACHE_HOME: the Nix caches (the clone of the repo, the nixpkgs sources) go to the new disk instead of RAM
 #   (this live system runs from RAM, and a low-spec machine may have only 2 GB). Deleted after the installation.
 # - DISK: the install disk as a plain name (e.g. mmcblk1), read by the flake with builtins.getEnv "DISK" (needs --impure).
+# - -I hardware: the module of this live system written above (the hardware configuration and the Limine pin).
 # - --no-channel-copy: do not copy the nixpkgs of the ISO to the new system. --max-jobs 1: one build at a time.
 # - lowPowerOptions, only in low power mode (P15): --cores 1 and max-substitution-jobs 1, each build on one core and
 #   one download at a time. Without them, nix uses every core and its default number of parallel downloads.
 # - --no-root-passwd: nixos-install only asks for it on a terminal, so it is set below with chpasswd.
 # If it fails (a wrong profile name, the network), it can be retried here without partitioning again.
 until XDG_CACHE_HOME=/mnt/.install-cache DISK="$diskName" nixos-install --flake "$(flake_ref)" --impure \
-    -I hardware=/mnt/etc/nixos/hardware-configuration.nix \
+    -I hardware=/etc/nixos/hardware-configuration.nix \
     --no-channel-copy --no-root-passwd --max-jobs 1 "${lowPowerOptions[@]}" < /dev/null; do
   echo ""
   echo "nixos-install failed with $(flake_ref): read the error above."
@@ -609,7 +645,18 @@ echo "What the bootloader of the flake installed on /dev/$diskName:"
 echo "  UEFI 64 bits (EFI/BOOT/BOOTX64.EFI):  $uefi64"
 echo "  UEFI 32 bits (EFI/BOOT/BOOTIA32.EFI): $uefi32"
 echo "  BIOS (boot code in the MBR):          $bios"
+# Limine version on the disk (the pin above): the version string inside its EFI files and limine-bios.sys. Empty with
+# a bootloader that is not Limine.
+limineFound="$(LC_ALL=C find /mnt/boot -maxdepth 3 -type f \( -iname '*.efi' -o -iname 'limine-bios.sys' \) \
+  -exec grep -a -o -h -E 'Limine [0-9]+\.[0-9]+(\.[0-9]+)?' {} + 2>/dev/null | sed 's/^Limine //' | sort -u | tr '\n' ' ')"
+limineFound="${limineFound% }"
+[ -n "$limineFound" ] && echo "  Limine version (EFI and BIOS files):  $limineFound"
 bootProblem=0
+if [ -n "$limineFound" ] && [ "$limineFound" != "$limineVersion" ]; then
+  bootProblem=1
+  echo "WARNING: the Limine on the disk is not $limineVersion: the flake does not build it from pkgs.limine, so the pin"
+  echo "of this script did not apply."
+fi
 if [ "$bios" != yes ]; then
   bootProblem=1
   echo "WARNING: it will not boot with BIOS. The flake needs GRUB with boot.loader.grub.device = \"/dev/$diskName\", or Limine"
