@@ -78,7 +78,7 @@ Te pide la URL de Headscale y la clave que mostró `tailnet-key` (la clave no se
 </div>
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-gpt-exo.sh | bash
+curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-gpt-lowspec-exo.sh | bash
 ```
 
 ⚠️ Borra el disco que confirmes (en la EXO, la eMMC con Windows). Correlo solo desde el USB de instalación de NixOS, con red y con Secure Boot apagado. También se puede usar en PCs con UEFI.
