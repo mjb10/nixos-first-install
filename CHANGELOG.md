@@ -7,12 +7,24 @@ Historial de cambios de `nixos-first-install`.
 - **Formato:** `hash` — **Área:** descripción de lo que cambió **en el código**. Áreas: **Scripts** (los `install-*.sh`), **README**, **Docs** (`AGENTS.md`, `STATUS.md`, `CHANGELOG.md`, `CLAUDE.md`).
 - Los IDs `P…` (problemas) y `R…` (riesgos) que se citan acá están en [`STATUS.md`](STATUS.md) (hasta el 2026-11-25 estaban en `AGENTS.md` §9).
 - ⚠️ marca los commits cuyo mensaje no coincide con el diff: confiá en la descripción de acá, no en el mensaje.
-- "4 scripts" = `install-msdos.sh`, `install-gpt.sh`, `install-msdos-pc.sh` e `install-gpt-pc.sh`. Hasta el 2026-11-25 (`9884e52`, `dda3702`) se llamaban `install-mbr.sh`, `install-gpt.sh`, `install-mbr-for-pc.sh` e `install-gpt-for-pc.sh`: las entradas anteriores usan esos nombres. `install-gpt-exo.sh` (desde `8a2a71f`) **no** cuenta entre los 4: es un script aparte para la EXO Wings K1322, fuera de la paridad.
+- "4 scripts" = `install-msdos.sh`, `install-gpt.sh`, `install-msdos-pc.sh` e `install-gpt-pc.sh`. Hasta el 2026-11-25 (`9884e52`, `dda3702`) se llamaban `install-mbr.sh`, `install-gpt.sh`, `install-mbr-for-pc.sh` e `install-gpt-for-pc.sh`: las entradas anteriores usan esos nombres. `install-gpt-exo.sh` (desde `8a2a71f`) **no** cuenta entre los 4: es un script aparte para la EXO Wings K1322, fuera de la paridad. Desde el 2026-12-02 se llama `install-gpt-lowspec-exo.sh`, y tiene una copia sin partición swap, `install-gpt-lowspec-noswap.sh`: las entradas anteriores usan el nombre viejo.
 - No hay versiones ni tags: `main` es lo que se descarga con `curl`.
 
 Reglas de mantenimiento: ver [`AGENTS.md` §13](AGENTS.md#13-mantenimiento-de-changelogmd).
 
 ---
+
+## 2026-12-02
+
+- **(sin commitear)** — **Scripts / README / Docs:** renombre, sin cambios en el contenido de los scripts: `install-gpt-exo.sh` → `install-gpt-lowspec-exo.sh` e `install-gpt-noswap.sh` → `install-gpt-lowspec-noswap.sh` (este nunca se commiteó con el nombre viejo). Cuando llegue a `main`, la URL raw con el nombre viejo va a devolver 404.
+  - **README:** el `curl` de la EXO usa el nombre nuevo.
+  - **`AGENTS.md` y `STATUS.md`:** los nombres nuevos en todo lo que describe el estado actual; en `AGENTS.md`, la columna "Nombre anterior" de §2, la lista de `shellcheck` de §10.2 (seis scripts) y §12. La historia (las entradas de abajo y los puntos 11 y 12 de `AGENTS.md` §12) conserva el nombre viejo.
+- **(sin commitear)** — **Scripts (`install-gpt-lowspec-noswap.sh`, nuevo) / Docs:** copia de `install-gpt-lowspec-exo.sh` **sin partición swap**: root va de `1024MiB` a `100%` y ocupa también los 2 GB que tenía la swap. El dueño creó el archivo y comentó las líneas de la swap; en la revisión se corrigió lo que esas líneas dejaban roto.
+  - **Numeración:** `parted` le da a cada partición nueva el primer número libre, así que sin la swap root es la 1, la ESP la **2** y la BIOS la **3** (en `install-gpt-lowspec-exo.sh`, ESP 3 y BIOS 4). Con los números viejos, `set 3 esp on` fallaba (la partición 3 todavía no existía) y el script cortaba con `fail` justo después de borrar el disco, en todas las corridas. Ahora: `set 2 esp on`, `set 3 bios_grub on`, se esperan 3 particiones, `mkfs.fat` y el montaje de `/boot` van sobre `${part}2`.
+  - Se sacaron el `mkswap` y el `swapon` de la partición 2 (que ahora es la ESP). El `mkpart swap` queda comentado como referencia.
+  - **Reanudación:** `has_install_layout` busca 3 particiones (`root`, `ESP`, `BIOS`). Un disco particionado por `install-gpt-lowspec-exo.sh` (4 particiones, con swap) no coincide, así que se borra en vez de seguirse.
+  - **Swap:** durante la instalación, la única swap es el archivo temporal de 8 GiB (antes, 8 GiB + 2 GB de la partición); el aviso para cuando no se puede crear dice que la instalación sigue sin swap. El sistema instalado no tiene swap salvo que la declare el flake.
+  - **`AGENTS.md`:** §2 y §4. **`STATUS.md`:** §1.
 
 ## 2026-11-27
 
