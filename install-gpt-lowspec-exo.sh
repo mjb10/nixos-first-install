@@ -339,8 +339,8 @@ else
   # Next, add a swap partition. The size required will vary according to needs, here a 2 GB one is created (the EXO has 2 GB of RAM; swap also helps nix evaluate the flake).
   parted -s /dev/$diskName -- mkpart swap linux-swap -2GB 100% || fail "$partFail"
 
-  # Finally, the boot partition. NixOS by default uses the ESP (EFI system partition) as its /boot partition. It takes the first half of the space reserved at the start of the disk (1MB to 512MB; the BIOS boot partition below takes 512MiB to 1024MiB). On the EXO, the 32-bit UEFI firmware starts Limine from EFI/BOOT/BOOTIA32.EFI on this partition.
-  parted -s /dev/$diskName -- mkpart ESP fat32 1MB 512MB || fail "$partFail"
+  # Finally, the boot partition. NixOS by default uses the ESP (EFI system partition) as its /boot partition. It takes the first half of the space reserved at the start of the disk (1MiB to 512MiB, right where the BIOS boot partition below starts: it takes 512MiB to 1024MiB, and with 512MB = 488.3MiB about 24MiB between them went unused). On the EXO, the 32-bit UEFI firmware starts Limine from EFI/BOOT/BOOTIA32.EFI on this partition.
+  parted -s /dev/$diskName -- mkpart ESP fat32 1MiB 512MiB || fail "$partFail"
   parted -s /dev/$diskName -- set 3 esp on || fail "$partFail"
 
   # BIOS boot partition: the EXO does not use it (UEFI only); it stays for PCs with BIOS, for a flake with Limine's biosSupport = true

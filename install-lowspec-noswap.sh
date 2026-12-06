@@ -373,8 +373,8 @@ else
   # No swap partition in this script (the scripts with swap put it in the last 2 GB of the disk).
   #parted -s /dev/$diskName -- mkpart swap linux-swap -2GB 100% || fail "$partFail"
 
-  # Then the boot partition (number 2). NixOS by default uses the ESP (EFI system partition) as its /boot partition. It takes the first half of the space reserved at the start of the disk (1MB to 512MB; the BIOS boot partition below takes 512MiB to 1024MiB). Every UEFI firmware starts the bootloader from this partition: 64-bit ones from EFI/BOOT/BOOTX64.EFI and 32-bit ones (some tablets and small laptops) from EFI/BOOT/BOOTIA32.EFI. BIOS does not use it.
-  parted -s /dev/$diskName -- mkpart ESP fat32 1MB 512MB || fail "$partFail"
+  # Then the boot partition (number 2). NixOS by default uses the ESP (EFI system partition) as its /boot partition. It takes the first half of the space reserved at the start of the disk (1MiB to 512MiB, right where the BIOS boot partition below starts: it takes 512MiB to 1024MiB, and with 512MB = 488.3MiB about 24MiB between them went unused). Every UEFI firmware starts the bootloader from this partition: 64-bit ones from EFI/BOOT/BOOTX64.EFI and 32-bit ones (some tablets and small laptops) from EFI/BOOT/BOOTIA32.EFI. BIOS does not use it.
+  parted -s /dev/$diskName -- mkpart ESP fat32 1MiB 512MiB || fail "$partFail"
   parted -s /dev/$diskName -- set 2 esp on || fail "$partFail"
 
   # BIOS boot partition (number 3), to boot with BIOS from a GPT disk: the BIOS runs the boot code of the MBR, and the
