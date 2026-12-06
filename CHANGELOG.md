@@ -14,6 +14,12 @@ Reglas de mantenimiento: ver [`AGENTS.md` §13](AGENTS.md#13-mantenimiento-de-ch
 
 ---
 
+## 2026-12-06
+
+- **(sin commitear)** — **README:** los comandos `curl` de VPS usan los nombres nuevos (`install-msdos-vps.sh`, `install-gpt-vps.sh`). Desde `7ff4cdf`, las URLs con los nombres viejos daban 404 y la instalación no empezaba.
+- **(sin commitear)** — **Scripts (`install-gpt-lowspec-exo.sh`, `install-gpt-lowspec-noswap.sh`, `install-lowspec-noswap.sh`) / Docs:** la ESP pasa de `mkpart ESP fat32 1MB 512MB` a `1MiB 512MiB` (P16). `512MB` son 488,3 MiB y la partición BIOS empieza en `512MiB`, así que quedaban unos 24 MiB sin usar entre las dos. Ahora la ESP mide 511 MiB y termina justo donde empieza la BIOS. El inicio ya caía en 1 MiB (`parted` redondea los valores en MB y alinea al MiB); `1MiB` lo deja explícito. Se actualizó el comentario de la ESP en los tres scripts, `AGENTS.md` §4 y `STATUS.md` §6. Sin probar en una VM ni con `bash -n`/`shellcheck` (solo cambian las unidades de dos argumentos de `parted`).
+- `7ff4cdf` — **Scripts:** ⚠️ el mensaje dice *"add installation scripts for MBR and GPT partitioning on VPS"*, pero solo **renombra** los dos scripts de VPS: `install-msdos.sh` → `install-msdos-vps.sh` e `install-gpt.sh` → `install-gpt-vps.sh`, sin cambios en el contenido. No actualizó el README (arreglado arriba) ni `AGENTS.md`/`STATUS.md`, que siguen usando los nombres viejos.
+
 ## 2026-12-02
 
 - **(sin commitear)** — **Scripts (`install-lowspec-noswap.sh`) / README / Docs:** Limine fijo en la **12.11.2** durante la instalación (pedido del dueño). El cargador sigue saliendo del flake: el script cambia el Limine que el flake construye mientras instala. Se eligió hacerlo solo en el script, sin tocar ningún flake.

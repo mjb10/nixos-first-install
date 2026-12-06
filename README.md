@@ -12,14 +12,14 @@ Al recién crear el VPS Nixos va a bootear el CD/DVD de instalacion. Entonces op
 
 *(¡Este es el correcto para VPS Upcloud!)*
 ```bash
-curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-msdos.sh | bash
+curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-msdos-vps.sh | bash
 ```
 ---
 
 #### (Opción 2) Para discos GPT (UEFI): 
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-gpt.sh | bash
+curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-gpt-vps.sh | bash
 ```
 ---
 #### Próximos pasos:
