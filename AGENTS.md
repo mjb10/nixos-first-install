@@ -387,6 +387,7 @@ Como instala con `nixos-install --flake` y no escribe `configuration.nix`, el fl
 ### Git
 
 - Commits en inglés, en imperativo y con mayúscula inicial (`Add …`, `Fix …`, `Refactor …`, `Remove …`, `Update …`). Sin Conventional Commits.
+- **El historial se reescribió el 2026-12-21** para sacar los emails personales de los commits (`CHANGELOG.md`, 2026-12-21). Todos los commits usan direcciones noreply de GitHub y todos los hashes cambiaron. Los que citan los archivos del repo, en todas sus versiones, son los nuevos; un hash de antes de esa fecha citado afuera (conversaciones, historias de experiencia, otros repos) ya no existe. Los commits nuevos se hacen con el email noreply, nunca con uno personal: revisalo con `git config user.email` antes del primer commit en una máquina nueva.
 - Se trabaja directo sobre `main`, que es lo que se descarga. Para cambios no triviales, conviene usar una rama y probarla en una VM con la URL raw de esa rama (`…/refs/heads/<rama>/<script>.sh`) antes de mergear.
 - **Varios mensajes de commit no coinciden con su diff.** Para entender la historia, leé los diffs o `CHANGELOG.md`, no solo los mensajes. Los casos más engañosos:
   - `0bca332` dice *remove StrictHostKeyChecking* pero lo **agrega** al comando `ssh` del README.
