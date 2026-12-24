@@ -108,7 +108,7 @@ Este script no instala un sistema mínimo: instala directamente la configuració
 </div>
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-lowspec-noswap.sh | bash
+curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-lowspec-noswap-limine.sh | bash
 ```
 
 ⚠️ Borra el disco que confirmes. Correlo solo desde el USB de instalación de NixOS, con red, y si la máquina arranca por UEFI, con Secure Boot apagado.
@@ -126,3 +126,20 @@ Los pasos son los mismos que en la sección anterior (1 a 4). Las diferencias:
   - Tu flake tiene que construir Limine desde `pkgs.limine` (también vale `pkgs.limine.override { … }`) y aceptar overlays de nixpkgs: con `readOnlyPkgs`, la instalación falla.
 - **Al final te dice qué quedó instalado** para UEFI de 64 bits, UEFI de 32 bits y BIOS, y qué versión de Limine quedó en el disco. Si falta BIOS o UEFI de 64 bits, te dice qué le falta al flake. Si Limine no quedó en la 12.11.2, te avisa. En esos casos espera Enter antes de apagar.
 - **BIOS muy viejas:** algunas solo arrancan un disco que tenga una partición marcada como activa en el MBR, y un disco GPT no la tiene. El script no la marca, porque con esa marca algunos UEFI dejan de arrancar el disco. Si te toca una de esas máquinas, marcala a mano desde el USB de instalación, sabiendo que ese disco puede dejar de arrancar por UEFI: `sudo parted /dev/<disco> disk_set pmbr_boot on`.
+
+<br>
+
+<div align="center">
+    <h3> Cualquier máquina, con UEFI o BIOS, para un flake con GRUB (instala directamente desde tu repo, sin swap) </h3>
+</div>
+
+```bash
+curl -sSL https://raw.githubusercontent.com/mjb10/nixos-first-install/refs/heads/main/install-lowspec-noswap-grub.sh | bash
+```
+
+⚠️ Borra el disco que confirmes. Correlo solo desde el USB de instalación de NixOS, con red, y si la máquina arranca por UEFI, con Secure Boot apagado.
+
+Es la misma instalación que la sección anterior, para un flake que usa GRUB en vez de Limine. Las diferencias:
+- **Tu flake tiene que instalar GRUB para los dos firmwares:** `boot.loader.grub.device = "/dev/${DISK}"` (BIOS), `efiSupport = true` y `efiInstallAsRemovable = true` (UEFI de 64 bits), con `boot.loader.efi.canTouchEfiVariables = false`.
+- **UEFI de 32 bits:** GRUB se instala para UEFI de 64 bits o para UEFI de 32 bits, no para los dos. Para una máquina con UEFI de 32 bits, agregá `boot.loader.grub.forcei686 = true`, y el disco deja de arrancar con UEFI de 64 bits. Para un disco que arranque con los dos, usá la sección anterior, con Limine.
+- **No fija ninguna versión de Limine:** al final te dice qué quedó instalado para UEFI de 64 bits, UEFI de 32 bits y BIOS, y qué le falta al flake si falta algo, pero no muestra ninguna versión.
