@@ -14,6 +14,10 @@ Reglas de mantenimiento: ver [`AGENTS.md` §13](AGENTS.md#13-mantenimiento-de-ch
 
 ---
 
+## 2026-12-24
+
+- **(sin commitear)** — **Scripts (`install-lowspec-noswap.sh` y su copia sin commitear `install-lowspec-noswap-vpn.sh`) / Docs:** la contraseña de root se pone con el `chpasswd` del sistema instalado, corriendo dentro de él: `echo "root:$passwordRoot" | nixos-enter --root /mnt -c '/nix/var/nix/profiles/system/sw/bin/chpasswd'`, como hace `nixos-install` con `passwd` cuando no se le pasa `--no-root-passwd`. Antes era `chpasswd -R /mnt`, que falló en un VPS (P17). Sin probar en una VM ni con `bash -n`/`shellcheck`. `install-gpt-lowspec-exo.sh` e `install-gpt-lowspec-noswap.sh` tienen la misma línea vieja y no se cambiaron.
+
 ## 2026-12-21
 
 - **(reescritura del historial)** — **Docs:** se reescribió todo el historial para sacar los emails personales de los commits. Los autores y committers pasan a las direcciones noreply de GitHub (`mjb10` y `TECNOSAPIENSLATAM`), y los nombres, las fechas y el contenido quedan iguales. Cambiaron los hashes de los 120 commits, y los que se citan en los archivos y en los mensajes, en todas las versiones del historial, ya son los nuevos. Los 9 commits hechos desde la web de GitHub perdieron su firma ("Verified"). Un hash de antes de esta fecha citado fuera del repo (una conversación guardada, una historia de experiencia u otro repo) ya no existe. Este commit agrega esta entrada y la nota de `AGENTS.md` §8.

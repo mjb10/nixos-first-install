@@ -606,7 +606,10 @@ done
 rm -rf /mnt/.install-cache
 
 # Setting 'root' password. The other users and their passwords come from the flake (mutable users).
-echo "root:$passwordRoot" | chpasswd -R /mnt || fail "Could not set the root password (fix it with: nixos-enter --root /mnt, then passwd)."
+# With the chpasswd of the new system, run inside it (as nixos-install does with passwd). 'chpasswd -R /mnt' runs
+# the one of this live system, which loads the PAM modules of the new system, built from another nixpkgs (P17).
+echo "root:$passwordRoot" | nixos-enter --root /mnt -c '/nix/var/nix/profiles/system/sw/bin/chpasswd' \
+  || fail "Could not set the root password (fix it with: nixos-enter --root /mnt, then passwd)."
 
 # Hand the repository over to the new system, so 'update' can rebuild from it: the deploy key, the SSH config for
 # github.com (and its host key, already accepted) and the repository URL
