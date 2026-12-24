@@ -16,7 +16,9 @@ Reglas de mantenimiento: ver [`AGENTS.md` §13](AGENTS.md#13-mantenimiento-de-ch
 
 ## 2026-12-24
 
-- **(sin commitear)** — **Scripts (`install-lowspec-noswap.sh` y su copia sin commitear `install-lowspec-noswap-vpn.sh`) / Docs:** la contraseña de root se pone con el `chpasswd` del sistema instalado, corriendo dentro de él: `echo "root:$passwordRoot" | nixos-enter --root /mnt -c '/nix/var/nix/profiles/system/sw/bin/chpasswd'`, como hace `nixos-install` con `passwd` cuando no se le pasa `--no-root-passwd`. Antes era `chpasswd -R /mnt`, que falló en un VPS (P17). Sin probar en una VM ni con `bash -n`/`shellcheck`. `install-gpt-lowspec-exo.sh` e `install-gpt-lowspec-noswap.sh` tienen la misma línea vieja y no se cambiaron.
+- **(sin commitear)** — **Scripts (`install-msdos-vps.sh`, `install-msdos-vps-headscale.sh`):** `install-msdos-vps.sh` deja de tener la tailnet. Se sacaron el prompt del dominio o la IP de headscale, `headscaleDomain` y `headscaleIp` del `let`, `tailscale` de `environment.systemPackages`, el comando `tailnet-key`, `services.headscale`, `services.caddy`, `services.tailscale` y `systemd.services.tailnet-join` (de 397 a 254 líneas). La versión con la tailnet sigue igual, como copia nueva: `install-msdos-vps-headscale.sh`. `install-gpt-vps.sh` mantiene la tailnet, así que la paridad entre los scripts de VPS (`STATUS.md` §3) y lo que dicen de la tailnet `AGENTS.md`, `STATUS.md` y `README.md` quedan desactualizados. Sin probar en una VM ni con `bash -n`/`shellcheck`.
+
+- `e7193e7` — **Scripts (`install-lowspec-noswap.sh` y su copia `install-lowspec-noswap-vpn.sh`) / Docs:** la contraseña de root se pone con el `chpasswd` del sistema instalado, corriendo dentro de él: `echo "root:$passwordRoot" | nixos-enter --root /mnt -c '/nix/var/nix/profiles/system/sw/bin/chpasswd'`, como hace `nixos-install` con `passwd` cuando no se le pasa `--no-root-passwd`. Antes era `chpasswd -R /mnt`, que falló en un VPS (P17). Sin probar en una VM ni con `bash -n`/`shellcheck`. `install-gpt-lowspec-exo.sh` e `install-gpt-lowspec-noswap.sh` tienen la misma línea vieja y no se cambiaron.
 
 ## 2026-12-21
 
